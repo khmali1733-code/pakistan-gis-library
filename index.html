@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pakistan GIS Library</title>
+<meta name="claude:search" content="An interactive library of GIS data sources for Pakistan, collected by an architecture class at NUST. Click a place on the map to see its datasets, or search and filter the full list by subject, place, type and access grade.">
+<meta name="description" content="GIS data sources for Pakistan, collected by an architecture class at NUST.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#map">Pakistan GIS Library</a>
+  <nav aria-label="Main">
+    <a href="#map">Map</a><a href="#library">Library</a><a href="#projects">Projects</a><a href="#sources">Sources</a><a href="#guide">Guide</a><a href="#contribute" class="add">Contribute</a>
+  </nav>
+</header>
+
+<main>
+<section id="v-map" class="view">
+  <div id="mapbox" aria-label="Map of Pakistan with dataset locations"></div>
+  <aside id="panel" aria-live="polite"></aside>
+</section>
+
+<section id="v-library" class="view page" hidden>
+  <h1>Library</h1>
+  <p class="lead">Every dataset in one list. Search it, or narrow it down with the filters.</p>
+  <div class="filters">
+    <label class="wide">Search<input id="q" type="search" placeholder="Try contours, schools or Murree"></label>
+    <label>Subject<select id="f-cat"></select></label>
+    <label>Place<select id="f-place"></select></label>
+    <label>Type<select id="f-type"></select></label>
+    <label>Access grade<select id="f-grade"></select></label>
+    <label>Sort by<select id="f-sort"><option value="title">Title</option><option value="grade">Easiest to use first</option><option value="category">Subject</option></select></label>
+  </div>
+  <div class="resultbar"><p id="count" role="status"></p><span><button id="clear" class="quiet">Clear filters</button> <button id="csv" class="quiet">Download list (CSV)</button></span></div>
+  <div id="cards" class="cards"></div>
+</section>
+
+<section id="v-projects" class="view page" hidden>
+  <h1>Projects</h1>
+  <p class="lead">What each student is working on, and the data they collected for it.</p>
+  <div id="projects"></div>
+</section>
+
+<section id="v-sources" class="view page" hidden>
+  <h1>Sources</h1>
+  <p class="lead">The websites behind the datasets, and what each one is good for.</p>
+  <div id="sources"></div>
+</section>
+
+<section id="v-guide" class="view page guide" hidden>
+  <h1>Guide</h1>
+  <h2>What the access grades mean</h2>
+  <div id="grades"></div>
+  <p>Some students graded their own data. Where they didn't, the grade is a suggestion and the dataset says so.</p>
+
+  <h2>Opening each format in ArcGIS Pro</h2>
+  <dl>
+    <dt>Shapefile (.shp)</dt><dd>Unzip it first and keep the .shp, .shx, .dbf and .prj files together. Then use Map, Add Data and pick the .shp.</dd>
+    <dt>GeoJSON</dt><dd>Run the JSON To Features tool and choose the right geometry type. QGIS opens the file directly.</dd>
+    <dt>KML or KMZ</dt><dd>Run the KML To Layer tool.</dd>
+    <dt>GeoTIFF (.tif)</dt><dd>Use Map, Add Data. Elevation files can then go through the Contour, Slope and Hillshade tools.</dd>
+    <dt>CSV with coordinates</dt><dd>Run XY Table To Point. Longitude is X and latitude is Y.</dd>
+    <dt>DWG or DXF</dt><dd>Add it like any other data. If it lands in the wrong place, the drawing has no coordinate system and needs georeferencing.</dd>
+    <dt>PDF, JPG or PNG map</dt><dd>Add the image, open the Imagery tab and choose Georeference. Match at least four points you can recognise, then trace what you need. Export a PDF page to an image first.</dd>
+    <dt>MBTiles</dt><dd>Open it in QGIS.</dd>
+  </dl>
+
+  <h2>When a layer lands in the wrong place</h2>
+  <p>Most downloads use WGS 84 (EPSG:4326), which is measured in degrees. To measure distance or area, project the layer into UTM:</p>
+  <ul>
+    <li>UTM zone 43N (EPSG:32643) for Islamabad, Rawalpindi, Taxila, Murree, Muzaffarabad and Skardu</li>
+    <li>UTM zone 42N (EPSG:32642) for Karachi and Islamkot</li>
+  </ul>
+  <p>If the layer says its coordinate system is unknown, use Define Projection to state what it already is. Use Project to convert it to something else. Mixing these two up is the usual reason a layer jumps.</p>
+
+  <h2>Citing the data</h2>
+  <p>Open any dataset and copy the citation at the bottom. For anything from OpenStreetMap, also write "© OpenStreetMap contributors" on the map itself. Check the licence on the original page before you publish.</p>
+</section>
+<section id="v-contribute" class="view page" hidden>
+  <h1>Contribute a dataset</h1>
+  <p class="lead">Found something useful for a site in Pakistan? Add it here so the next person doesn't have to look for it.</p>
+  <p id="c-off" class="note" hidden>Online submissions aren't switched on yet. You can still fill in the form, copy your entry and send it to the person who runs this library.</p>
+  <form id="cf" novalidate>
+    <fieldset><legend>The dataset</legend>
+      <label class="wide">Title<input id="c-title" maxlength="140" required placeholder="Flood zones of Swat, 2022"></label>
+      <label>Subject<select id="c-category" required></select></label>
+      <label>Type<select id="c-type" required></select></label>
+      <label>File format <i>optional</i><input id="c-format" maxlength="120" placeholder="Shapefile, GeoTIFF, PDF"></label>
+      <label>Year of the data <i>optional</i><input id="c-year" maxlength="60" placeholder="2022"></label>
+      <label class="wide">What is it good for?<textarea id="c-use" maxlength="300" rows="3" required placeholder="One or two sentences, including anything to watch out for"></textarea></label>
+    </fieldset>
+    <fieldset><legend>Where it covers</legend>
+      <label class="wide">Place<select id="c-place" required></select></label>
+      <div id="c-new" class="wide" hidden>
+        <label>Name of the place<input id="c-newplace" maxlength="60" placeholder="Swat"></label>
+        <p class="hint">Click the map to drop a pin.</p>
+        <div id="c-map" aria-label="Map for choosing the new place"></div>
+        <div class="two"><label>Latitude<input id="c-lat" inputmode="decimal" placeholder="34.77"></label><label>Longitude<input id="c-lng" inputmode="decimal" placeholder="72.36"></label></div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Source and access</legend>
+      <label class="wide">Who made it?<input id="c-creator" maxlength="160" required placeholder="The organisation or author, not the website hosting it"></label>
+      <label class="wide">Link to the source <i>optional</i><input id="c-link" type="url" maxlength="300" placeholder="https://"></label>
+      <label class="wide">Direct download link <i>optional</i><input id="c-download" type="url" maxlength="300" placeholder="https://"></label>
+      <p id="c-dupe" class="note wide" role="status" hidden></p>
+      <label>Access grade<select id="c-grade" required></select></label>
+      <label>Cost and licence <i>optional</i><input id="c-access" maxlength="140" placeholder="Free, credit the source"></label>
+    </fieldset>
+    <fieldset><legend>You</legend>
+      <label>Your name<input id="c-contributor" maxlength="60" required autocomplete="name"></label>
+      <label>Your project <i>optional</i><input id="c-project" maxlength="100" placeholder="What you're working on"></label>
+      <p class="hint wide">Your name and project will show on the public website. Don't add your registration number.</p>
+    </fieldset>
+    <label class="hp" aria-hidden="true">Website<input id="c-website" tabindex="-1" autocomplete="off"></label>
+    <p id="c-msg" role="alert"></p>
+    <div class="acts"><button class="big" id="c-send">Submit dataset</button><button type="button" class="quiet" id="c-copy">Copy entry</button></div>
+  </form>
+  <div id="c-done" hidden><h2>Thank you, it's been sent</h2><p>Your dataset will appear on the map and in the library once it's approved.</p><button class="big" id="c-again">Add another</button></div>
+</section>
+</main>
+
+<footer id="foot">
+  <p>Collected by the Fundamentals of GIS for Architects class, NUST, 2026. The data belongs to its original creators; check each source before reusing it.</p>
+  <p>Country outline and provinces: Natural Earth. For reference only, not for boundary measurements.</p>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dlg-t"><div id="dlg-in"></div></dialog>
+
+<script src="leaflet.js"></script>
+<script src="leaflet.markercluster.js"></script>
+<script src="boundary.js"></script>
+<script src="datasets.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
